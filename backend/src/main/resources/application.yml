@@ -1,0 +1,25 @@
+spring:
+  application:
+    name: seckill-backend
+
+  # Velocity configuration
+  velocity:
+    enabled: true
+    resource-loader-path: classpath:/templates/
+    suffix: .vm
+    charset: UTF-8
+    properties:
+      input.encoding: UTF-8
+      output.encoding: UTF-8
+      # Disable velocity layout
+      toolboxtoolbox.layouttool.class: org.apache.velocity.tools.view.WebappLayoutTool
+      toolbox: classpath:/toolbox.xml
+
+  # Server port
+server:
+  port: 8080
+
+# Logging
+logging:
+  level:
+    com.example.seckill: DEBUG

@@ -1,0 +1,26 @@
+.App {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+main {
+  flex: 1;
+}
+
+.countdown {
+  font-size: 1.5rem;
+  color: #28a745;
+  font-weight: bold;
+  font-family: monospace;
+}
+
+.result-message {
+  font-size: 1.1rem;
+  margin-top: 10px;
+}
+
+.quantity-input {
+  width: 100px;
+  text-align: center;
+}

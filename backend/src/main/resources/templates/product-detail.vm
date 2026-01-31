@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>${product.name} - Seckill Demo</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        .seckill-price {
+            color: #dc3545;
+            font-size: 2rem;
+            font-weight: bold;
+        }
+        .original-price {
+            text-decoration: line-through;
+            color: #6c757d;
+        }
+        .seckill-btn {
+            background: linear-gradient(45deg, #ff6b6b, #ee5a52);
+            border: none;
+            padding: 15px 30px;
+            font-size: 1.2rem;
+            border-radius: 8px;
+            color: white;
+            transition: all 0.3s;
+        }
+        .seckill-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(255, 107, 107, 0.4);
+        }
+        .seckill-btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+        .stock-info {
+            font-size: 1.1rem;
+        }
+        .countdown {
+            font-size: 1.5rem;
+            color: #28a745;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+    <div class="container mt-5">
+        <div class="row">
+            <div class="col-md-6">
+                <img src="https://via.placeholder.com/500x400/007bff/ffffff?text=${product.name}"
+                     alt="${product.name}" class="img-fluid rounded">
+            </div>
+            <div class="col-md-6">
+                <h1>${product.name}</h1>
+                <p class="text-muted">${product.description}</p>
+
+                <div class="mt-4">
+                    <span class="original-price">Original: ¥${product.price}</span>
+                    <div class="seckill-price mt-2">Seckill: ¥${product.seckillPrice}</div>
+                </div>
+
+                <div class="stock-info mt-3">
+                    <span>Seckill Stock: <strong id="stock">${product.seckillStock}</strong></span>
+                    <span class="ms-4">Total Stock: ${product.stock}</span>
+                </div>
+
+                <div class="mt-4">
+                    <div class="mb-3">
+                        <label for="quantity" class="form-label">Quantity:</label>
+                        <input type="number" id="quantity" class="form-control" value="1" min="1" max="${product.seckillStock}" style="width: 100px;">
+                    </div>
+
+                    <div class="mb-3">
+                        <button id="seckillBtn" class="seckill-btn" onclick="seckill()">
+                            Seckill Now!
+                        </button>
+                        <span id="result" class="ms-3"></span>
+                    </div>
+
+                    <div class="mt-4">
+                        <div class="countdown" id="countdown"></div>
+                        <div class="text-muted">Seckill ends in:</div>
+                    </div>
+                </div>
+
+                <div class="mt-5">
+                    <a href="/api/products/list" class="btn btn-outline-primary">Back to Product List</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        const productId = ${product.id};
+        const endTime = ${product.endTime};
+
+        // 倒计时
+        function updateCountdown() {
+            const now = Date.now();
+            const remaining = endTime - now;
+
+            if (remaining <= 0) {
+                document.getElementById('countdown').textContent = 'Seckill Ended';
+                document.getElementById('seckillBtn').disabled = true;
+                return;
+            }
+
+            const hours = Math.floor(remaining / (1000 * 60 * 60));
+            const minutes = Math.floor((remaining % (1000 * 60 * 60)) / (1000 * 60));
+            const seconds = Math.floor((remaining % (1000 * 60)) / 1000);
+
+            document.getElementById('countdown').textContent =
+                `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+        }
+
+        setInterval(updateCountdown, 1000);
+        updateCountdown();
+
+        // 秒杀函数
+        async function seckill() {
+            const quantity = parseInt(document.getElementById('quantity').value);
+            const seckillBtn = document.getElementById('seckillBtn');
+            const resultEl = document.getElementById('result');
+
+            seckillBtn.disabled = true;
+            seckillBtn.textContent = 'Processing...';
+            resultEl.textContent = '';
+            resultEl.className = '';
+
+            try {
+                const response = await fetch(`/api/products/${productId}/seckill`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        productId: productId,
+                        quantity: quantity,
+                        userId: Math.floor(Math.random() * 1000) // 模拟用户ID
+                    })
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    resultEl.textContent = '✓ ' + data.message;
+                    resultEl.className = 'text-success';
+                    // 更新库存显示
+                    const stockEl = document.getElementById('stock');
+                    const currentStock = parseInt(stockEl.textContent);
+                    stockEl.textContent = currentStock - quantity;
+
+                    // 更新输入框最大值
+                    document.getElementById('quantity').max = currentStock - quantity;
+                    if (currentStock - quantity <= 0) {
+                        seckillBtn.disabled = true;
+                        seckillBtn.textContent = 'Sold Out';
+                    }
+                } else {
+                    resultEl.textContent = '✗ ' + data.message;
+                    resultEl.className = 'text-danger';
+                    seckillBtn.disabled = false;
+                    seckillBtn.textContent = 'Seckill Now!';
+                }
+            } catch (error) {
+                resultEl.textContent = '✗ Network error';
+                resultEl.className = 'text-danger';
+                seckillBtn.disabled = false;
+                seckillBtn.textContent = 'Seckill Now!';
+            }
+        }
+
+        // 数量输入变化时检查
+        document.getElementById('quantity').addEventListener('change', function() {
+            const max = parseInt(this.max);
+            const value = parseInt(this.value);
+            if (value > max) this.value = max;
+            if (value < 1) this.value = 1;
+        });
+    </script>
+</body>
+</html>

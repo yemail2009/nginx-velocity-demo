@@ -1,0 +1,49 @@
+services:
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: seckill-backend
+    ports:
+      - "8080:8080"
+    environment:
+      - SPRING_PROFILES_ACTIVE=docker
+    networks:
+      - seckill-network
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: seckill-frontend
+    # No ports exposed - only builds static files
+    environment:
+      - REACT_APP_API_BASE_URL=http://localhost:80/api
+    depends_on:
+      - backend
+    networks:
+      - seckill-network
+    volumes:
+      - frontend-build:/volume
+
+  nginx:
+    image: nginx:alpine
+    container_name: seckill-nginx
+    ports:
+      - "80:80"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf
+      - ./nginx/mime.types:/etc/nginx/mime.types
+      - frontend-build:/usr/share/nginx/html:ro
+    depends_on:
+      - backend
+      - frontend
+    networks:
+      - seckill-network
+
+networks:
+  seckill-network:
+    driver: bridge
+
+volumes:
+  frontend-build:
